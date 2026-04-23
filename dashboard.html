@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — DiabetAI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-header-content">
+    <h1 class="page-title">Health <span class="accent">Dashboard</span></h1>
+    <p class="page-sub">Welcome back, <strong>{{ session.username }}</strong> — your AI health overview</p>
+  </div>
+  <div class="header-dna"><i class="fas fa-dna"></i></div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card cyan">
+    <div class="stat-icon"><i class="fas fa-fingerprint"></i></div>
+    <div class="stat-info">
+      <div class="stat-num">{{ predictions|length }}</div>
+      <div class="stat-label">Risk Analyses</div>
+    </div>
+    <div class="stat-bg-icon"><i class="fas fa-fingerprint"></i></div>
+  </div>
+  <div class="stat-card pink">
+    <div class="stat-icon"><i class="fas fa-tint"></i></div>
+    <div class="stat-info">
+      <div class="stat-num">{{ sugar_records|length }}</div>
+      <div class="stat-label">Sugar Tests</div>
+    </div>
+    <div class="stat-bg-icon"><i class="fas fa-tint"></i></div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon"><i class="fas fa-shield-alt"></i></div>
+    <div class="stat-info">
+      <div class="stat-num">{% if predictions %}{{ predictions[0].risk_level.split()[0] }}{% else %}—{% endif %}</div>
+      <div class="stat-label">Latest Risk</div>
+    </div>
+    <div class="stat-bg-icon"><i class="fas fa-shield-alt"></i></div>
+  </div>
+  <div class="stat-card yellow">
+    <div class="stat-icon"><i class="fas fa-chart-bar"></i></div>
+    <div class="stat-info">
+      <div class="stat-num">{% if sugar_records %}{{ sugar_records[0].sugar_level }} mg/dL{% else %}—{% endif %}</div>
+      <div class="stat-label">Latest Sugar</div>
+    </div>
+    <div class="stat-bg-icon"><i class="fas fa-chart-bar"></i></div>
+  </div>
+</div>
+
+<div class="dash-grid">
+  <div style="display:none;"></div>
+  <div class="dash-card" style="display:none;"></div>
+</div>
+
+<style>
+.notif-list { display:flex; flex-direction:column; gap:10px; }
+.notif-item { display:flex; align-items:flex-start; gap:12px; padding:12px 16px; border-radius:10px; }
+.notif-High   { background:rgba(255,71,87,0.08);  border-left:3px solid #ff4757; }
+.notif-Medium { background:rgba(245,166,35,0.08); border-left:3px solid #f5a623; }
+.notif-Low    { background:rgba(0,245,160,0.06);  border-left:3px solid #00f5a0; }
+.notif-Doctor { background:rgba(0,212,255,0.08);  border-left:3px solid #00d4ff; }
+.notif-info   { background:rgba(255,255,255,0.03);border-left:3px solid #555; }
+.notif-icon { font-size:1.1rem; margin-top:2px; color:var(--cyan); }
+.notif-msg  { font-size:0.88rem; color:var(--text); font-weight:500; }
+.notif-time { font-size:0.72rem; color:rgba(232,234,246,0.35); margin-top:3px; }
+.reviewed-badge { background:rgba(0,245,160,0.12); color:#00f5a0; border:1px solid rgba(0,245,160,0.3); padding:3px 10px; border-radius:12px; font-size:0.78rem; font-weight:600; }
+.pending-badge  { background:rgba(245,166,35,0.12); color:#f5a623; border:1px solid rgba(245,166,35,0.3); padding:3px 10px; border-radius:12px; font-size:0.78rem; font-weight:600; }
+.pdf-btn { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; background:rgba(123,47,247,0.15); color:#b87fff; border:1px solid rgba(123,47,247,0.3); border-radius:8px; font-size:0.78rem; text-decoration:none; transition:all 0.2s; }
+.pdf-btn:hover { background:rgba(123,47,247,0.3); }
+.sugar-inline { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:12px; font-size:0.78rem; font-weight:600; }
+.sugar-ok   { background:rgba(0,245,160,0.12); color:#00f5a0; border:1px solid rgba(0,245,160,0.3); }
+.sugar-warn { background:rgba(245,166,35,0.12); color:#f5a623; border:1px solid rgba(245,166,35,0.3); }
+.sugar-bad  { background:rgba(255,71,87,0.12);  color:#ff4757; border:1px solid rgba(255,71,87,0.3); }
+</style>
+
+
+<!-- Notifications -->
+{% if notifications %}
+<div class="dash-card" style="margin-bottom:24px;">
+  <div class="dash-card-header">
+    <h3><i class="fas fa-bell"></i> Recent Notifications</h3>
+  </div>
+  <div class="notif-list">
+    {% for n in notifications %}
+    <div class="notif-item notif-{{ n.type.split()[0]|lower if n.type else 'info' }}">
+      <div class="notif-icon">
+        {% if 'High' in (n.type or '') %}<i class="fas fa-radiation-alt"></i>
+        {% elif 'Medium' in (n.type or '') %}<i class="fas fa-exclamation-triangle"></i>
+        {% elif 'Doctor' in (n.type or '') %}<i class="fas fa-user-md"></i>
+        {% else %}<i class="fas fa-info-circle"></i>{% endif %}
+      </div>
+      <div class="notif-body">
+        <div class="notif-msg">{{ n.message }}</div>
+        <div class="notif-time">{{ n.sent_at[:16] }} · Email: {{ n.email_status }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Risk Analyses (updated with report download) -->
+{% if predictions %}
+<div class="dash-card" style="margin-bottom:24px;">
+  <div class="dash-card-header">
+    <h3><i class="fas fa-fingerprint"></i> Recent Risk Analyses</h3>
+    <a href="{{ url_for('prediction') }}" class="btn-sm">New Analysis</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Risk Level</th><th>DRDI</th><th>Doctor Review</th><th>Sugar Level</th><th>Report</th></tr></thead>
+      <tbody>
+      {% for p in predictions %}
+      <tr>
+        <td>{{ p.created_at[:10] }}</td>
+        <td><span class="risk-badge risk-{{ p.risk_level.split()[0]|lower }}">{{ p.risk_level }}</span></td>
+        <td><div class="drdi-bar"><div class="drdi-fill" style="width:{{ p.drdi_score }}%"></div><span>{{ p.drdi_score }}%</span></div></td>
+        <td>
+          {% if p.doctor_reviewed %}
+            <span class="reviewed-badge"><i class="fas fa-check"></i> {{ p.final_diagnosis or 'Reviewed' }}</span>
+          {% elif p.risk_level in ('High Risk', 'Medium Risk') %}
+            <span class="pending-badge"><i class="fas fa-hourglass-half"></i> Pending</span>
+          {% else %}<span style="color:#555;">—</span>{% endif %}
+        </td>
+        <td>
+          {% set s = sugar_map.get(p.id) %}
+          {% if s %}
+            <span class="sugar-inline {% if s.sugar_level < 100 %}sugar-ok{% elif s.sugar_level < 126 %}sugar-warn{% else %}sugar-bad{% endif %}">
+              <i class="fas fa-tint"></i> {{ s.sugar_level }} mg/dL
+            </span>
+          {% else %}
+            <a href="{{ url_for('sugar', prediction_id=p.id) }}" class="pdf-btn" title="Take sugar test"><i class="fas fa-tint"></i> Test</a>
+          {% endif %}
+        </td>
+        <td><a href="{{ url_for('download_report', pred_id=p.id) }}" class="pdf-btn"><i class="fas fa-file-pdf"></i> PDF</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="quick-actions">
+  <h3 class="section-title">Quick Actions</h3>
+  <div class="action-cards">
+    <a href="{{ url_for('prediction') }}" class="action-card">
+      <div class="action-icon cyan"><i class="fas fa-fingerprint"></i></div>
+      <h4>Risk Prediction</h4>
+      <p>Upload fingerprint for AI-based diabetes risk analysis</p>
+      <div class="action-arrow"><i class="fas fa-arrow-right"></i></div>
+    </a>
+    <a href="{{ url_for('sugar') }}" class="action-card">
+      <div class="action-icon pink"><i class="fas fa-tint"></i></div>
+      <h4>Sugar Level Test</h4>
+      <p>Predict glucose & sugar levels non-invasively</p>
+      <div class="action-arrow"><i class="fas fa-arrow-right"></i></div>
+    </a>
+    <a href="{{ url_for('about') }}" class="action-card">
+      <div class="action-icon green"><i class="fas fa-info-circle"></i></div>
+      <h4>Learn More</h4>
+      <p>Understand how our AI detection system works</p>
+      <div class="action-arrow"><i class="fas fa-arrow-right"></i></div>
+    </a>
+  </div>
+</div>
+{% endblock %}

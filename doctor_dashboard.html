@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% block title %}Doctor Dashboard — DiabetAI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-header-content">
+    <h1 class="page-title">Doctor <span class="accent">Dashboard</span></h1>
+    <p class="page-sub">Review AI predictions and provide clinical decisions</p>
+  </div>
+  <div class="header-dna"><i class="fas fa-user-md"></i></div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card red">
+    <div class="stat-icon"><i class="fas fa-radiation-alt"></i></div>
+    <div class="stat-info">
+      <div class="stat-num">{{ pending_high|length }}</div>
+      <div class="stat-label">High Risk Pending</div>
+    </div>
+    <div class="stat-bg-icon"><i class="fas fa-radiation-alt"></i></div>
+  </div>
+  <div class="stat-card yellow">
+    <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+    <div class="stat-info">
+      <div class="stat-num">{{ pending_medium|length }}</div>
+      <div class="stat-label">Medium Risk Pending</div>
+    </div>
+    <div class="stat-bg-icon"><i class="fas fa-exclamation-triangle"></i></div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+    <div class="stat-info">
+      <div class="stat-num">{{ reviewed|length }}</div>
+      <div class="stat-label">Reviewed Cases</div>
+    </div>
+    <div class="stat-bg-icon"><i class="fas fa-check-circle"></i></div>
+  </div>
+  <div class="stat-card cyan">
+    <div class="stat-icon"><i class="fas fa-users"></i></div>
+    <div class="stat-info">
+      <div class="stat-num">{{ (pending_high|length)+(pending_medium|length)+(reviewed|length) }}</div>
+      <div class="stat-label">Total Cases</div>
+    </div>
+    <div class="stat-bg-icon"><i class="fas fa-users"></i></div>
+  </div>
+</div>
+
+<!-- HIGH RISK -->
+{% if pending_high %}
+<div class="dash-card urgent-card" style="margin-bottom:24px;">
+  <div class="dash-card-header">
+    <h3><i class="fas fa-radiation-alt" style="color:#ff4757;"></i> High Risk — Requires Immediate Review</h3>
+    <span class="badge-urgent">{{ pending_high|length }} URGENT</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Patient</th><th>Email</th><th>Date</th><th>DRDI Score</th><th>BMI</th><th>Age</th><th>Sugar Level</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for p in pending_high %}
+      {% set s = sugar_map.get(p.id) %}
+      <tr class="row-high">
+        <td><span class="patient-name"><i class="fas fa-user"></i> {{ p.username }}</span></td>
+        <td><span class="email-txt">{{ p.email }}</span></td>
+        <td>{{ p.created_at[:10] }}</td>
+        <td><div class="drdi-bar"><div class="drdi-fill red" style="width:{{ p.drdi_score }}%"></div><span class="red">{{ p.drdi_score }}%</span></div></td>
+        <td>{{ p.bmi }}</td>
+        <td>{{ p.age }}</td>
+        <td>
+          {% if s %}
+            <span class="sugar-pill {% if s.sugar_level < 100 %}sugar-ok{% elif s.sugar_level < 126 %}sugar-warn{% else %}sugar-bad{% endif %}">
+              <i class="fas fa-tint"></i> {{ s.sugar_level }} mg/dL
+            </span>
+          {% else %}<span style="color:#555;font-size:0.8rem;">Not tested</span>{% endif %}
+        </td>
+        <td>
+          <a href="{{ url_for('doctor_review', pred_id=p.id) }}" class="btn-review high">
+            <i class="fas fa-stethoscope"></i> Review Now
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- MEDIUM RISK -->
+{% if pending_medium %}
+<div class="dash-card" style="margin-bottom:24px;">
+  <div class="dash-card-header">
+    <h3><i class="fas fa-exclamation-triangle" style="color:#f5a623;"></i> Medium Risk — Pending Review</h3>
+    <span class="badge-medium">{{ pending_medium|length }} cases</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Patient</th><th>Email</th><th>Date</th><th>DRDI Score</th><th>BMI</th><th>Age</th><th>Sugar Level</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for p in pending_medium %}
+      {% set s = sugar_map.get(p.id) %}
+      <tr>
+        <td><span class="patient-name"><i class="fas fa-user"></i> {{ p.username }}</span></td>
+        <td><span class="email-txt">{{ p.email }}</span></td>
+        <td>{{ p.created_at[:10] }}</td>
+        <td><div class="drdi-bar"><div class="drdi-fill yellow" style="width:{{ p.drdi_score }}%"></div><span class="yellow">{{ p.drdi_score }}%</span></div></td>
+        <td>{{ p.bmi }}</td>
+        <td>{{ p.age }}</td>
+        <td>
+          {% if s %}
+            <span class="sugar-pill {% if s.sugar_level < 100 %}sugar-ok{% elif s.sugar_level < 126 %}sugar-warn{% else %}sugar-bad{% endif %}">
+              <i class="fas fa-tint"></i> {{ s.sugar_level }} mg/dL
+            </span>
+          {% else %}<span style="color:#555;font-size:0.8rem;">Not tested</span>{% endif %}
+        </td>
+        <td>
+          <a href="{{ url_for('doctor_review', pred_id=p.id) }}" class="btn-review medium">
+            <i class="fas fa-stethoscope"></i> Review
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- REVIEWED -->
+{% if reviewed %}
+<div class="dash-card">
+  <div class="dash-card-header">
+    <h3><i class="fas fa-check-double" style="color:#00f5a0;"></i> Reviewed Cases</h3>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Patient</th><th>Risk Level</th><th>Final Diagnosis</th><th>Review Date</th><th>Report</th></tr></thead>
+      <tbody>
+      {% for p in reviewed %}
+      <tr>
+        <td><span class="patient-name"><i class="fas fa-user"></i> {{ p.username }}</span></td>
+        <td><span class="risk-badge risk-{{ p.risk_level.split()[0]|lower }}">{{ p.risk_level }}</span></td>
+        <td><span class="diag-badge {% if 'DIABETIC' in p.final_diagnosis|upper %}diag-pos{% else %}diag-neg{% endif %}">{{ p.final_diagnosis or '—' }}</span></td>
+        <td>{{ (p.review_date or '')[:10] }}</td>
+        <td><a href="{{ url_for('download_report', pred_id=p.id) }}" class="btn-sm"><i class="fas fa-file-pdf"></i> PDF</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if not pending_high and not pending_medium and not reviewed %}
+<div class="empty-state"><i class="fas fa-check-circle" style="color:#00f5a0;font-size:3rem;"></i><p>All cases reviewed! No pending patients.</p></div>
+{% endif %}
+
+<style>
+.urgent-card { border: 1px solid rgba(255,71,87,0.35) !important; box-shadow: 0 0 20px rgba(255,71,87,0.12); }
+.badge-urgent { background:rgba(255,71,87,0.15); color:#ff4757; border:1px solid rgba(255,71,87,0.4); padding:4px 12px; border-radius:20px; font-size:0.78rem; font-weight:700; letter-spacing:1px; }
+.badge-medium { background:rgba(245,166,35,0.15); color:#f5a623; border:1px solid rgba(245,166,35,0.4); padding:4px 12px; border-radius:20px; font-size:0.78rem; font-weight:700; }
+.row-high { border-left: 3px solid #ff4757; }
+.btn-review { display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:8px; font-size:0.82rem; font-weight:600; text-decoration:none; transition:all 0.2s; }
+.btn-review.high { background:rgba(255,71,87,0.15); color:#ff4757; border:1px solid rgba(255,71,87,0.4); }
+.btn-review.high:hover { background:rgba(255,71,87,0.3); }
+.btn-review.medium { background:rgba(245,166,35,0.15); color:#f5a623; border:1px solid rgba(245,166,35,0.4); }
+.btn-review.medium:hover { background:rgba(245,166,35,0.3); }
+.patient-name { display:inline-flex; align-items:center; gap:6px; color:var(--cyan); font-weight:600; }
+.email-txt { color:rgba(232,234,246,0.5); font-size:0.82rem; }
+.drdi-fill.red { background:linear-gradient(90deg,#ff4757,#ff6b81); }
+.drdi-fill.yellow { background:linear-gradient(90deg,#f5c518,#ffd700); }
+.red { color:#ff4757; font-weight:700; }
+.yellow { color:#f5c518; font-weight:700; }
+.diag-badge { padding:3px 10px; border-radius:12px; font-size:0.8rem; font-weight:600; }
+.diag-pos { background:rgba(255,71,87,0.15); color:#ff4757; }
+.diag-neg { background:rgba(0,245,160,0.15); color:#00f5a0; }
+.stat-card.red { --card-clr:#ff4757; }
+.stat-card.red .stat-icon { background:rgba(255,71,87,0.15); color:#ff4757; }
+.stat-card.red .stat-num  { color:#ff4757; }
+.stat-card.red .stat-bg-icon { color:rgba(255,71,87,0.06); }
+.sugar-pill { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:12px; font-size:0.78rem; font-weight:600; }
+.sugar-ok   { background:rgba(0,245,160,0.12); color:#00f5a0; border:1px solid rgba(0,245,160,0.3); }
+.sugar-warn { background:rgba(245,166,35,0.12); color:#f5a623; border:1px solid rgba(245,166,35,0.3); }
+.sugar-bad  { background:rgba(255,71,87,0.12);  color:#ff4757; border:1px solid rgba(255,71,87,0.3); }
+</style>
+{% endblock %}

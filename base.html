@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}DiabetAI{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="particles" id="particles"></div>
+
+{% if session.username %}
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="brand-icon"><i class="fas fa-dna"></i></div>
+    <span class="brand-text">Diabet<span class="brand-accent">AI</span></span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint=='dashboard' %}active{% endif %}"><i class="fas fa-home"></i><span>Dashboard</span></a></li>
+    <li><a href="{{ url_for('about') }}" class="nav-link {% if request.endpoint=='about' %}active{% endif %}"><i class="fas fa-info-circle"></i><span>About</span></a></li>
+    <li><a href="{{ url_for('prediction') }}" class="nav-link {% if request.endpoint=='prediction' %}active{% endif %}"><i class="fas fa-fingerprint"></i><span>Prediction</span></a></li>
+    <li><a href="{{ url_for('sugar') }}" class="nav-link {% if request.endpoint=='sugar' %}active{% endif %}"><i class="fas fa-tint"></i><span>Sugar Level</span></a></li>
+    {% if session.role == 'doctor' %}
+    <li><a href="{{ url_for('doctor_dashboard') }}" class="nav-link {% if request.endpoint in ['doctor_dashboard','doctor_review'] %}active{% endif %}"><i class="fas fa-user-md"></i><span>Doctor Panel</span></a></li>
+    {% endif %}
+  </ul>
+  <div class="nav-user">
+    <div class="user-avatar"><i class="fas fa-user"></i></div>
+    <span class="user-name">{{ session.username }}</span>
+    <a href="{{ url_for('logout') }}" class="btn-logout"><i class="fas fa-sign-out-alt"></i></a>
+  </div>
+</nav>
+{% endif %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-container" id="flash-container">
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}" onclick="this.style.opacity='0';setTimeout(()=>this.remove(),300)">
+          <i class="fas fa-{% if cat=='success' %}check-circle{% elif cat=='warning' %}exclamation-circle{% else %}exclamation-triangle{% endif %}"></i>
+          <span>{{ msg }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <script>
+      // Auto-dismiss pop-up notifications after 6 seconds
+      setTimeout(function() {
+        document.querySelectorAll('.flash').forEach(function(el) {
+          el.style.opacity = '0';
+          setTimeout(function() { el.remove(); }, 300);
+        });
+      }, 6000);
+    </script>
+  {% endif %}
+{% endwith %}
+
+<main class="main-content">
+{% block content %}{% endblock %}
+</main>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

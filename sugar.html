@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% block title %}Sugar Level — DiabetAI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-header-content">
+    <h1 class="page-title">Sugar <span class="accent">Level</span></h1>
+    <p class="page-sub">Predict and track your glucose levels via fingerprint AI</p>
+  </div>
+  <div class="header-dna"><i class="fas fa-tint"></i></div>
+</div>
+
+{% if just_uploaded %}
+<div class="sugar-result-banner sugar-{{ sugar_risk.split()[0]|lower }}">
+  <div class="sugar-result-left">
+    <i class="fas fa-tint"></i>
+    <div>
+      <div class="sr-label">Latest Sugar Level</div>
+      <div class="sr-value">{{ new_sugar }} <small>mg/dL</small></div>
+    </div>
+  </div>
+  <div class="sugar-result-mid">
+    <div class="sr-label">Glucose</div>
+    <div class="sr-value">{{ new_glucose }} <small>mmol/L</small></div>
+  </div>
+  <div class="sugar-result-right">
+    <span class="risk-badge risk-{{ sugar_risk.split()[0]|lower }}">{{ sugar_risk }}</span>
+    {% if inference_mode %}
+      {% if inference_mode == 'model' %}
+        <span class="badge-mode model" style="margin-top:6px;display:flex;"><i class="fas fa-brain"></i>&nbsp;Real Model</span>
+      {% else %}
+        <span class="badge-mode sim" style="margin-top:6px;display:flex;"><i class="fas fa-flask"></i>&nbsp;Simulation</span>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{% if cnn_prob is defined %}
+<div class="ai-confidence-panel sugar-conf">
+  <h3><i class="fas fa-brain"></i> CNN Diabetic Probability</h3>
+  <div class="conf-item" style="max-width:500px;">
+    <div class="conf-header">
+      <div class="conf-icon cyan"><i class="fas fa-layer-group"></i></div>
+      <div class="conf-title"><strong>CNN Model</strong><small>Fingerprint-based glucose estimate</small></div>
+      <div class="conf-pct {% if cnn_prob >= 66 %}red{% elif cnn_prob >= 33 %}yellow{% else %}green{% endif %}">{{ cnn_prob }}%</div>
+    </div>
+    <div class="conf-bar-bg">
+      <div class="conf-bar-fill {% if cnn_prob >= 66 %}red{% elif cnn_prob >= 33 %}yellow{% else %}green{% endif %}" style="width:{{ cnn_prob }}%"></div>
+    </div>
+    <small class="conf-note">Higher probability → predicted higher blood sugar level</small>
+  </div>
+</div>
+{% endif %}
+{% endif %}
+
+{% if comparison %}
+<div class="comparison-card">
+  <h3><i class="fas fa-chart-line"></i> Previous vs Current Comparison</h3>
+  <div class="comparison-grid">
+    <div class="comp-item">
+      <div class="comp-label">Previous</div>
+      <div class="comp-val">{{ comparison.previous }} mg/dL</div>
+    </div>
+    <div class="comp-arrow {% if comparison.diff > 0 %}up{% else %}down{% endif %}">
+      <i class="fas fa-arrow-{% if comparison.diff > 0 %}up{% else %}down{% endif %}"></i>
+      <span>{{ comparison.diff|abs }} mg/dL</span>
+      <small>{{ 'Increase' if comparison.diff > 0 else 'Decrease' }}</small>
+    </div>
+    <div class="comp-item">
+      <div class="comp-label">Current</div>
+      <div class="comp-val">{{ comparison.current }} mg/dL</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="sugar-layout">
+  <div class="sugar-upload-card">
+    <h3><i class="fas fa-fingerprint"></i> Upload Fingerprint</h3>
+    <form method="POST" enctype="multipart/form-data" id="sugarForm">
+      {% if request.args.get('prediction_id') %}
+      <input type="hidden" name="prediction_id" value="{{ request.args.get('prediction_id') }}">
+      <div style="background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.2);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:0.84rem;color:#00d4ff;">
+        <i class="fas fa-link"></i> This test will be linked to your risk prediction #{{ request.args.get('prediction_id') }}
+      </div>
+      {% endif %}
+      <div class="upload-zone compact" id="sugarUploadZone">
+        <input type="file" name="fingerprint" id="sugarFpInput" accept=".png,.jpg,.jpeg,.bmp,.tiff" required>
+        <div class="upload-visual">
+          <div class="upload-fp-anim small">
+            <div class="fp-ring r1"></div><div class="fp-ring r2"></div><div class="fp-ring r3"></div>
+            <div class="fp-core small"><i class="fas fa-tint"></i></div>
+          </div>
+          <h4>Drop or Browse</h4>
+          <button type="button" class="btn-outline" onclick="document.getElementById('sugarFpInput').click()">Browse</button>
+        </div>
+        <div class="upload-preview" id="sugarPreview" style="display:none">
+          <img id="sugarPreviewImg" src="" alt="preview">
+          <div class="preview-info"><i class="fas fa-check-circle"></i> <span id="sugarPreviewName"></span></div>
+        </div>
+      </div>
+      <button type="submit" class="btn-primary btn-full">
+        <i class="fas fa-vial"></i> Predict Sugar Level
+      </button>
+    </form>
+
+    {% if just_uploaded and dietary %}
+    <div class="dietary-mini">
+      <h4><i class="fas fa-utensils"></i> Dietary Advice</h4>
+      <div class="diet-section">
+        <strong><i class="fas fa-check-circle green-icon"></i> Eat:</strong>
+        <span>{{ dietary.foods[:3] | join(', ') }}</span>
+      </div>
+      <div class="diet-section">
+        <strong><i class="fas fa-times-circle red-icon"></i> Avoid:</strong>
+        <span>{{ dietary.avoid[:2] | join(', ') }}</span>
+      </div>
+      <div class="diet-section">
+        <strong><i class="fas fa-running cyan-icon"></i> Lifestyle:</strong>
+        <span>{{ dietary.lifestyle[0] }}</span>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="sugar-history-card">
+    <h3><i class="fas fa-history"></i> Sugar Level History</h3>
+    {% if records %}
+    <div class="sugar-chart-wrap">
+      <canvas id="sugarChart" height="180"></canvas>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>#</th><th>Date & Time</th><th>Sugar (mg/dL)</th><th>Glucose (mmol/L)</th><th>Status</th><th>Confirmed</th></tr></thead>
+        <tbody>
+        {% for r in records %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>{{ r.created_at[:16] }}</td>
+          <td><span class="val-highlight {% if r.sugar_level < 100 %}green{% elif r.sugar_level < 126 %}yellow{% else %}red{% endif %}">{{ r.sugar_level }}</span></td>
+          <td>{{ r.glucose_level }}</td>
+          <td>
+            {% if r.sugar_level < 100 %}<span class="status-pill green">Normal</span>
+            {% elif r.sugar_level < 126 %}<span class="status-pill yellow">Pre-Diabetic</span>
+            {% else %}<span class="status-pill red">Diabetic Range</span>{% endif %}
+          </td>
+          <td>
+            {% if r.confirmed %}
+              <span class="confirmed-badge"><i class="fas fa-check"></i> Confirmed</span>
+            {% else %}
+              <form method="POST" action="{{ url_for('confirm_sugar', sugar_id=r.id) }}" style="display:inline;">
+                <button type="submit" class="btn-confirm-sm"><i class="fas fa-check-circle"></i> Confirm</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="fas fa-tint"></i><p>No sugar tests yet. Upload a fingerprint to begin.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+{% if records %}
+<script>
+const labels = {{ records | map(attribute='created_at') | map('string') | list | tojson }};
+const data = {{ records | map(attribute='sugar_level') | list | tojson }};
+window._sugarLabels = labels.map(l => l.slice(0,16)).reverse();
+window._sugarData = data.reverse ? [...data].reverse() : data;
+</script>
+{% endif %}
+
+<style>
+.badge-mode { display:inline-flex; align-items:center; gap:4px; padding:2px 10px; border-radius:20px; font-size:0.72rem; font-weight:600; }
+.badge-mode.model { background:rgba(0,245,160,0.15); color:#00f5a0; border:1px solid rgba(0,245,160,0.3); }
+.badge-mode.sim { background:rgba(0,212,255,0.15); color:#00d4ff; border:1px solid rgba(0,212,255,0.3); }
+.ai-confidence-panel { background:rgba(15,21,53,0.8); border:1px solid rgba(255,255,255,0.07); border-radius:16px; padding:20px 28px; margin:16px 0 20px; backdrop-filter:blur(10px); }
+.ai-confidence-panel h3 { color:var(--text); font-family:'Orbitron',sans-serif; font-size:0.95rem; margin-bottom:14px; display:flex; align-items:center; gap:10px; }
+.ai-confidence-panel h3 i { color:var(--cyan); }
+.conf-item { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); border-radius:12px; padding:14px 16px; }
+.conf-header { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.conf-icon { width:34px; height:34px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:0.85rem; }
+.conf-icon.cyan { background:rgba(0,212,255,0.15); color:#00d4ff; }
+.conf-title { flex:1; }
+.conf-title strong { display:block; color:var(--text); font-size:0.88rem; }
+.conf-title small { color:rgba(232,234,246,0.45); font-size:0.7rem; }
+.conf-pct { font-family:'Orbitron',sans-serif; font-size:1rem; font-weight:700; }
+.conf-pct.red { color:#ff4757; } .conf-pct.yellow { color:#f5c518; } .conf-pct.green { color:#00f5a0; }
+.conf-bar-bg { background:rgba(255,255,255,0.06); border-radius:6px; height:6px; overflow:hidden; margin-bottom:6px; }
+.conf-bar-fill { height:100%; border-radius:6px; transition:width 1s ease; }
+.conf-bar-fill.red { background:linear-gradient(90deg,#ff4757,#ff6b81); }
+.conf-bar-fill.yellow { background:linear-gradient(90deg,#f5c518,#ffd700); }
+.conf-bar-fill.green { background:linear-gradient(90deg,#00f5a0,#00d4ff); }
+.conf-note { color:rgba(232,234,246,0.4); font-size:0.7rem; }
+.confirmed-badge { background:rgba(0,245,160,0.12); color:#00f5a0; border:1px solid rgba(0,245,160,0.3); padding:3px 10px; border-radius:10px; font-size:0.76rem; font-weight:600; display:inline-flex; align-items:center; gap:4px; }
+.btn-confirm-sm { background:rgba(0,212,255,0.1); color:#00d4ff; border:1px solid rgba(0,212,255,0.3); padding:4px 10px; border-radius:8px; font-size:0.76rem; font-weight:600; cursor:pointer; transition:all 0.2s; display:inline-flex; align-items:center; gap:4px; }
+.btn-confirm-sm:hover { background:rgba(0,212,255,0.25); }
+</style>
+{% endblock %}

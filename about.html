@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}About — DiabetAI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-header-content">
+    <h1 class="page-title">About <span class="accent">DiabetAI</span></h1>
+    <p class="page-sub">Understanding the science behind fingerprint-based diabetes detection</p>
+  </div>
+</div>
+
+<div class="about-hero">
+  <div class="about-hero-text">
+    <h2>Non-Invasive AI Health Screening</h2>
+    <p>DiabetAI uses advanced deep learning models — CNN and Vision Transformers — to analyze fingerprint ridge patterns and detect diabetes risk without any blood tests. Our system calculates a proprietary <strong>DRDI (Diabetes Risk Detection Index)</strong> score using biometric data combined with personal health parameters.</p>
+  </div>
+  <div class="about-hero-visual">
+    <div class="fingerprint-anim large">
+      <div class="fp-ring r1"></div><div class="fp-ring r2"></div><div class="fp-ring r3"></div><div class="fp-ring r4"></div>
+      <div class="fp-core"><i class="fas fa-dna"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="workflow-visual">
+  <h3 class="section-title">How It Works</h3>
+  <div class="flow-steps">
+    <div class="flow-step"><div class="flow-icon cyan"><i class="fas fa-upload"></i></div><h4>1. Upload</h4><p>User uploads fingerprint image</p></div>
+    <div class="flow-arrow"><i class="fas fa-chevron-right"></i></div>
+    <div class="flow-step"><div class="flow-icon pink"><i class="fas fa-image"></i></div><h4>2. Preprocess</h4><p>Grayscale + ridge extraction</p></div>
+    <div class="flow-arrow"><i class="fas fa-chevron-right"></i></div>
+    <div class="flow-step"><div class="flow-icon purple"><i class="fas fa-brain"></i></div><h4>3. AI Analysis</h4><p>CNN + ViT deep learning</p></div>
+    <div class="flow-arrow"><i class="fas fa-chevron-right"></i></div>
+    <div class="flow-step"><div class="flow-icon yellow"><i class="fas fa-calculator"></i></div><h4>4. DRDI</h4><p>Risk index computation</p></div>
+    <div class="flow-arrow"><i class="fas fa-chevron-right"></i></div>
+    <div class="flow-step"><div class="flow-icon green"><i class="fas fa-chart-pie"></i></div><h4>5. Result</h4><p>Risk level + dietary advice</p></div>
+  </div>
+</div>
+
+<div class="tech-grid">
+  <div class="tech-card">
+    <div class="tech-icon cyan"><i class="fas fa-layer-group"></i></div>
+    <h4>Convolutional Neural Network (CNN)</h4>
+    <p>Extracts spatial features from fingerprint images including ridge orientation, frequency, and local pattern textures using multi-layer convolution.</p>
+  </div>
+  <div class="tech-card">
+    <div class="tech-icon pink"><i class="fas fa-eye"></i></div>
+    <h4>Vision Transformer (ViT)</h4>
+    <p>Applies self-attention mechanisms to capture global fingerprint pattern relationships, identifying subtle markers correlated with metabolic conditions.</p>
+  </div>
+  <div class="tech-card">
+    <div class="tech-icon green"><i class="fas fa-calculator"></i></div>
+    <h4>DRDI Formula</h4>
+    <p>Weighted combination: Ridge (30%) + Age (25%) + BMI (25%) + Family History (15%) + Ridge Type (5%) = Risk Score 0–100.</p>
+  </div>
+  <div class="tech-card">
+    <div class="tech-icon yellow"><i class="fas fa-tint"></i></div>
+    <h4>Glucose Prediction</h4>
+    <p>Trained on diabetic vs non-diabetic fingerprint datasets to predict blood sugar levels non-invasively through biometric pattern analysis.</p>
+  </div>
+</div>
+
+<div class="disclaimer-card">
+  <i class="fas fa-exclamation-triangle"></i>
+  <p><strong>Medical Disclaimer:</strong> DiabetAI is a research-based screening tool and does not replace professional medical diagnosis. Always consult a certified healthcare provider for clinical decisions.</p>
+</div>
+{% endblock %}

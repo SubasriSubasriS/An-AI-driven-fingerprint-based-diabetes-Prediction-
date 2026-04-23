@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+{% block title %}Analysis Result — DiabetAI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-header-content">
+    <h1 class="page-title">Analysis <span class="accent">Result</span></h1>
+    <p class="page-sub">AI-powered fingerprint diabetes risk assessment complete
+      {% if inference_mode == 'model' %}<span class="badge-mode model"><i class="fas fa-brain"></i> Real Model</span>
+      {% else %}<span class="badge-mode sim"><i class="fas fa-flask"></i> Simulation</span>{% endif %}
+    </p>
+  </div>
+</div>
+
+<div class="result-hero">
+  <div class="result-gauge-wrap">
+    <div class="result-gauge">
+      <svg viewBox="0 0 200 120" class="gauge-svg">
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1a2040" stroke-width="16" stroke-linecap="round"/>
+        <path id="gaugeFill" d="M 20 100 A 80 80 0 0 1 180 100" fill="none"
+              stroke="{% if risk_level=='Low Risk' %}#00f5a0{% elif risk_level=='Medium Risk' %}#f5a623{% else %}#ff4757{% endif %}"
+              stroke-width="16" stroke-linecap="round"
+              stroke-dasharray="{{ (drdi/100)*251.2 }} 251.2"/>
+        <text x="100" y="90" text-anchor="middle" class="gauge-val">{{ drdi }}</text>
+        <text x="100" y="108" text-anchor="middle" class="gauge-unit">DRDI Score</text>
+      </svg>
+    </div>
+  </div>
+  <div class="result-summary">
+    <div class="risk-display risk-{{ risk_level.split()[0]|lower }}">
+      <div class="risk-icon">
+        {% if risk_level == 'Low Risk' %}<i class="fas fa-shield-alt"></i>
+        {% elif risk_level == 'Medium Risk' %}<i class="fas fa-exclamation-triangle"></i>
+        {% else %}<i class="fas fa-radiation-alt"></i>{% endif %}
+      </div>
+      <div class="risk-text">
+        <div class="risk-label">Risk Level</div>
+        <div class="risk-value">{{ risk_level }}</div>
+      </div>
+    </div>
+    <div class="result-metrics">
+      <div class="metric"><div class="metric-icon"><i class="fas fa-fingerprint"></i></div><div><div class="metric-val">{{ ridge_type }}</div><div class="metric-lbl">Ridge Type</div></div></div>
+      <div class="metric"><div class="metric-icon"><i class="fas fa-hashtag"></i></div><div><div class="metric-val">{{ ridge_count }}</div><div class="metric-lbl">Ridge Count</div></div></div>
+      <div class="metric"><div class="metric-icon"><i class="fas fa-birthday-cake"></i></div><div><div class="metric-val">{{ age }}</div><div class="metric-lbl">Age</div></div></div>
+      <div class="metric"><div class="metric-icon"><i class="fas fa-weight"></i></div><div><div class="metric-val">{{ bmi }}</div><div class="metric-lbl">BMI</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── AI Model Confidence Panel ─────────────────────────── -->
+<div class="ai-confidence-panel">
+  <h3><i class="fas fa-brain"></i> AI Model Confidence Scores</h3>
+  <div class="confidence-grid">
+    <div class="conf-item">
+      <div class="conf-header">
+        <div class="conf-icon cyan"><i class="fas fa-layer-group"></i></div>
+        <div class="conf-title">
+          <strong>CNN</strong>
+          <small>Convolutional Neural Network</small>
+        </div>
+        <div class="conf-pct {% if cnn_prob >= 66 %}red{% elif cnn_prob >= 33 %}yellow{% else %}green{% endif %}">{{ cnn_prob }}%</div>
+      </div>
+      <div class="conf-bar-bg">
+        <div class="conf-bar-fill {% if cnn_prob >= 66 %}red{% elif cnn_prob >= 33 %}yellow{% else %}green{% endif %}" style="width:{{ cnn_prob }}%"></div>
+      </div>
+      <small class="conf-note">Spatial feature extraction from ridge patterns</small>
+    </div>
+
+    <div class="conf-item">
+      <div class="conf-header">
+        <div class="conf-icon pink"><i class="fas fa-eye"></i></div>
+        <div class="conf-title">
+          <strong>ViT</strong>
+          <small>Vision Transformer</small>
+        </div>
+        <div class="conf-pct {% if vit_prob >= 66 %}red{% elif vit_prob >= 33 %}yellow{% else %}green{% endif %}">{{ vit_prob }}%</div>
+      </div>
+      <div class="conf-bar-bg">
+        <div class="conf-bar-fill {% if vit_prob >= 66 %}red{% elif vit_prob >= 33 %}yellow{% else %}green{% endif %}" style="width:{{ vit_prob }}%"></div>
+      </div>
+      <small class="conf-note">Global attention on fingerprint patch relationships</small>
+    </div>
+
+    <div class="conf-item">
+      <div class="conf-header">
+        <div class="conf-icon green"><i class="fas fa-dna"></i></div>
+        <div class="conf-title">
+          <strong>DRDI</strong>
+          <small>Fusion Model (CNN + ViT + Metadata)</small>
+        </div>
+        <div class="conf-pct {% if drdi_prob >= 66 %}red{% elif drdi_prob >= 33 %}yellow{% else %}green{% endif %}">{{ drdi_prob }}%</div>
+      </div>
+      <div class="conf-bar-bg">
+        <div class="conf-bar-fill {% if drdi_prob >= 66 %}red{% elif drdi_prob >= 33 %}yellow{% else %}green{% endif %}" style="width:{{ drdi_prob }}%"></div>
+      </div>
+      <small class="conf-note">Ensemble: image features + age + BMI + family history</small>
+    </div>
+  </div>
+</div>
+
+<div class="result-grid">
+  <div class="result-card">
+    <h3><i class="fas fa-utensils"></i> Recommended Foods</h3>
+    <ul class="food-list green">
+      {% for food in dietary.foods %}<li><i class="fas fa-check-circle"></i> {{ food }}</li>{% endfor %}
+    </ul>
+  </div>
+  <div class="result-card">
+    <h3><i class="fas fa-ban"></i> Foods to Avoid</h3>
+    <ul class="food-list red">
+      {% for food in dietary.avoid %}<li><i class="fas fa-times-circle"></i> {{ food }}</li>{% endfor %}
+    </ul>
+  </div>
+  <div class="result-card">
+    <h3><i class="fas fa-running"></i> Lifestyle Suggestions</h3>
+    <ul class="food-list cyan">
+      {% for tip in dietary.lifestyle %}<li><i class="fas fa-star"></i> {{ tip }}</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+
+<!-- Notification Status Banner -->
+<div class="notif-banner success">
+  <i class="fas fa-bell"></i>
+  <span>Your risk result has been recorded. A pop-up notification has been shown above.</span>
+  {% if risk_level in ('High Risk', 'Medium Risk') %}
+  <span class="notif-extra">⚠️ A doctor alert has been triggered and will appear in the Doctor Dashboard.</span>
+  {% endif %}
+</div>
+
+<!-- Exercise Plan -->
+<div class="result-card" style="margin-top:0;">
+  <h3><i class="fas fa-dumbbell"></i> Exercise Plan</h3>
+  <ul class="food-list cyan">
+    {% for ex in dietary.exercise %}<li><i class="fas fa-running"></i> {{ ex }}</li>{% endfor %}
+  </ul>
+</div>
+
+<!-- Actions -->
+<div class="result-actions">
+  <a href="{{ url_for('prediction') }}" class="btn-primary"><i class="fas fa-redo"></i> New Analysis</a>
+  <a href="{{ url_for('sugar', prediction_id=pred_id) }}" class="btn-outline-cyan"><i class="fas fa-tint"></i> Test Sugar Level</a>
+  {% if pred_id %}
+  <a href="{{ url_for('download_report', pred_id=pred_id) }}" class="btn-report"><i class="fas fa-file-pdf"></i> Download Report</a>
+  {% endif %}
+  <a href="{{ url_for('dashboard') }}" class="btn-outline"><i class="fas fa-home"></i> Dashboard</a>
+</div>
+
+{% if risk_level == 'High Risk' %}
+<div class="high-risk-alert">
+  <div class="hra-icon"><i class="fas fa-user-md"></i></div>
+  <div class="hra-text">
+    <strong>Doctor Review Initiated</strong>
+    <p>Your case has been automatically escalated to a doctor. You will receive an email once your review is complete. Check your Dashboard for updates.</p>
+  </div>
+</div>
+{% elif risk_level == 'Medium Risk' %}
+<div class="medium-risk-alert">
+  <div class="hra-icon"><i class="fas fa-user-md"></i></div>
+  <div class="hra-text">
+    <strong>Doctor Notified</strong>
+    <p>Your Medium Risk result has been sent to the Doctor Dashboard for review. Follow the dietary and lifestyle recommendations while awaiting feedback. Check your Dashboard for the Pending status.</p>
+  </div>
+</div>
+{% endif %}
+
+<style>
+.notif-banner { display:flex; align-items:center; gap:12px; padding:14px 20px; border-radius:12px; margin-bottom:20px; flex-wrap:wrap; }
+.notif-banner.success { background:rgba(0,245,160,0.1); border:1px solid rgba(0,245,160,0.3); color:#00f5a0; }
+.notif-banner.warn    { background:rgba(245,166,35,0.1);  border:1px solid rgba(245,166,35,0.3);  color:#f5a623; }
+.notif-extra { display:block; width:100%; margin-top:4px; font-size:0.82rem; opacity:0.8; }
+.btn-report { display:inline-flex; align-items:center; gap:8px; padding:12px 22px; background:linear-gradient(135deg,#7b2ff7,#f107a3); color:#fff; border-radius:12px; font-weight:600; text-decoration:none; transition:opacity 0.2s; }
+.btn-report:hover { opacity:0.85; }
+.high-risk-alert { display:flex; align-items:flex-start; gap:16px; background:rgba(255,71,87,0.08); border:1px solid rgba(255,71,87,0.3); border-radius:16px; padding:20px 24px; margin-top:20px; }
+.hra-icon { font-size:2rem; color:#ff4757; flex-shrink:0; margin-top:2px; }
+.hra-text strong { color:#ff4757; font-size:1rem; }
+.hra-text p { color:rgba(232,234,246,0.6); font-size:0.85rem; margin:6px 0 0; }
+.medium-risk-alert { display:flex; align-items:flex-start; gap:16px; background:rgba(245,166,35,0.08); border:1px solid rgba(245,166,35,0.3); border-radius:16px; padding:20px 24px; margin-top:20px; }
+.medium-risk-alert .hra-icon { font-size:2rem; color:#f5a623; flex-shrink:0; margin-top:2px; }
+.medium-risk-alert .hra-text strong { color:#f5a623; font-size:1rem; }
+</style>
+
+<style>
+.badge-mode { display:inline-flex; align-items:center; gap:4px; padding:2px 10px; border-radius:20px; font-size:0.72rem; font-weight:600; margin-left:8px; }
+.badge-mode.model { background:rgba(0,245,160,0.15); color:#00f5a0; border:1px solid rgba(0,245,160,0.3); }
+.badge-mode.sim { background:rgba(0,212,255,0.15); color:#00d4ff; border:1px solid rgba(0,212,255,0.3); }
+
+.ai-confidence-panel { background:rgba(15,21,53,0.8); border:1px solid rgba(255,255,255,0.07); border-radius:16px; padding:28px 32px; margin:28px 0; backdrop-filter:blur(10px); }
+.ai-confidence-panel h3 { color:var(--text); font-family:'Orbitron',sans-serif; font-size:1rem; margin-bottom:24px; display:flex; align-items:center; gap:10px; }
+.ai-confidence-panel h3 i { color:var(--cyan); }
+.confidence-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px; }
+.conf-item { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); border-radius:12px; padding:16px 18px; }
+.conf-header { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.conf-icon { width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:0.9rem; }
+.conf-icon.cyan { background:rgba(0,212,255,0.15); color:#00d4ff; }
+.conf-icon.pink { background:rgba(255,71,135,0.15); color:#ff4787; }
+.conf-icon.green { background:rgba(0,245,160,0.15); color:#00f5a0; }
+.conf-title { flex:1; }
+.conf-title strong { display:block; color:var(--text); font-size:0.9rem; }
+.conf-title small { color:rgba(232,234,246,0.45); font-size:0.72rem; }
+.conf-pct { font-family:'Orbitron',sans-serif; font-size:1rem; font-weight:700; }
+.conf-pct.red { color:#ff4757; }
+.conf-pct.yellow { color:#f5c518; }
+.conf-pct.green { color:#00f5a0; }
+.conf-bar-bg { background:rgba(255,255,255,0.06); border-radius:6px; height:6px; overflow:hidden; margin-bottom:8px; }
+.conf-bar-fill { height:100%; border-radius:6px; transition:width 1s ease; }
+.conf-bar-fill.red { background:linear-gradient(90deg,#ff4757,#ff6b81); }
+.conf-bar-fill.yellow { background:linear-gradient(90deg,#f5c518,#ffd700); }
+.conf-bar-fill.green { background:linear-gradient(90deg,#00f5a0,#00d4ff); }
+.conf-note { color:rgba(232,234,246,0.4); font-size:0.7rem; }
+</style>
+{% endblock %}

@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+{% block title %}Doctor Review — DiabetAI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-header-content">
+    <h1 class="page-title">Doctor <span class="accent">Review</span></h1>
+    <p class="page-sub">AI result + Patient data · Suggest tests · Confirm diagnosis</p>
+  </div>
+  <a href="{{ url_for('doctor_dashboard') }}" class="btn-outline" style="margin-top:8px;"><i class="fas fa-arrow-left"></i> Back</a>
+</div>
+
+<div class="review-grid">
+  <!-- LEFT: Patient + AI data -->
+  <div class="review-left">
+
+    <!-- Patient Details -->
+    <div class="review-card">
+      <h3 class="review-card-title"><i class="fas fa-user-circle"></i> Patient Details</h3>
+      <div class="info-rows">
+        <div class="info-row"><span class="info-label">Name</span><span class="info-val">{{ pred.username }}</span></div>
+        <div class="info-row"><span class="info-label">Email</span><span class="info-val dim">{{ pred.email }}</span></div>
+        <div class="info-row"><span class="info-label">Age</span><span class="info-val">{{ pred.age }} years</span></div>
+        <div class="info-row"><span class="info-label">BMI</span><span class="info-val">{{ pred.bmi }}</span></div>
+        <div class="info-row"><span class="info-label">Gender</span><span class="info-val">{{ pred.gender or '—' }}</span></div>
+        <div class="info-row"><span class="info-label">Family History</span><span class="info-val {% if pred.family_history %}red{% else %}green{% endif %}">{{ 'Yes' if pred.family_history else 'No' }}</span></div>
+        <div class="info-row"><span class="info-label">Test Date</span><span class="info-val dim">{{ pred.created_at[:10] }}</span></div>
+      </div>
+    </div>
+
+    <!-- AI Result -->
+    <div class="review-card">
+      <h3 class="review-card-title"><i class="fas fa-brain"></i> AI Prediction</h3>
+      <div class="risk-display-compact risk-{{ pred.risk_level.split()[0]|lower }}">
+        <div class="risk-icon-sm">
+          {% if pred.risk_level=='Low Risk' %}<i class="fas fa-shield-alt"></i>
+          {% elif pred.risk_level=='Medium Risk' %}<i class="fas fa-exclamation-triangle"></i>
+          {% else %}<i class="fas fa-radiation-alt"></i>{% endif %}
+        </div>
+        <div>
+          <div class="risk-lbl-sm">Risk Level</div>
+          <div class="risk-val-sm">{{ pred.risk_level }}</div>
+        </div>
+        <div class="drdi-big">{{ pred.drdi_score }}<small>DRDI</small></div>
+      </div>
+      <div class="conf-mini-grid">
+        <div class="conf-mini"><span class="cm-lbl">CNN</span><div class="cm-bar-bg"><div class="cm-bar" style="width:{{ (pred.cnn_prob*100)|round(0) }}%;background:#00d4ff;"></div></div><span class="cm-val">{{ (pred.cnn_prob*100)|round(1) }}%</span></div>
+        <div class="conf-mini"><span class="cm-lbl">ViT</span><div class="cm-bar-bg"><div class="cm-bar" style="width:{{ (pred.vit_prob*100)|round(0) }}%;background:#ff4787;"></div></div><span class="cm-val">{{ (pred.vit_prob*100)|round(1) }}%</span></div>
+        <div class="conf-mini"><span class="cm-lbl">DRDI</span><div class="cm-bar-bg"><div class="cm-bar" style="width:{{ (pred.drdi_prob*100)|round(0) }}%;background:#00f5a0;"></div></div><span class="cm-val">{{ (pred.drdi_prob*100)|round(1) }}%</span></div>
+      </div>
+      <div class="ridge-info">
+        <span><i class="fas fa-fingerprint"></i> {{ pred.ridge_type }}</span>
+        <span><i class="fas fa-hashtag"></i> {{ pred.ridge_count }} ridges</span>
+      </div>
+    </div>
+
+    <!-- Sugar Level (if linked) -->
+    {% if sugar %}
+    <div class="review-card">
+      <h3 class="review-card-title"><i class="fas fa-tint"></i> Linked Sugar Level Test</h3>
+      <div class="sugar-result-box {% if sugar.sugar_level < 100 %}sugar-low{% elif sugar.sugar_level < 126 %}sugar-med{% else %}sugar-high{% endif %}">
+        <div class="sugar-big">{{ sugar.sugar_level }} <small>mg/dL</small></div>
+        <div class="sugar-sub">Glucose: {{ sugar.glucose_level }} mmol/L</div>
+        <div class="sugar-status">
+          {% if sugar.sugar_level < 100 %}✅ Normal
+          {% elif sugar.sugar_level < 126 %}⚠️ Pre-diabetic
+          {% else %}🔴 Diabetic Range{% endif %}
+        </div>
+        <div class="sugar-date">Test: {{ sugar.created_at[:16] }}</div>
+      </div>
+    </div>
+    {% else %}
+    <div class="review-card">
+      <h3 class="review-card-title"><i class="fas fa-tint"></i> Sugar Level</h3>
+      <div class="empty-state" style="padding:16px;"><i class="fas fa-unlink" style="font-size:1.5rem;color:#555;"></i><p style="margin:8px 0 0;font-size:0.85rem;color:#666;">No sugar level test linked to this prediction.</p></div>
+    </div>
+    {% endif %}
+
+    <!-- AI Diet Recommendations -->
+    <div class="review-card">
+      <h3 class="review-card-title"><i class="fas fa-utensils"></i> AI Recommendations</h3>
+      <div class="rec-compact">
+        <div><strong style="color:#00f5a0;">✅ Eat</strong>
+          <ul class="rec-list">{% for f in dietary.foods %}<li>{{ f }}</li>{% endfor %}</ul>
+        </div>
+        <div><strong style="color:#ff4757;">❌ Avoid</strong>
+          <ul class="rec-list">{% for f in dietary.avoid %}<li>{{ f }}</li>{% endfor %}</ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Doctor Form -->
+  <div class="review-right">
+    <div class="review-card doctor-form-card">
+      <h3 class="review-card-title"><i class="fas fa-stethoscope"></i> Your Clinical Review</h3>
+      <p class="form-note">Fill in your clinical assessment. Patient will be notified via email upon submission.</p>
+
+      <form method="POST" action="{{ url_for('doctor_review', pred_id=pred.id) }}">
+
+        <div class="form-group">
+          <label><i class="fas fa-flask"></i> Suggested Lab Tests</label>
+          <input type="text" name="suggested_tests" class="form-input"
+                 placeholder="e.g., HbA1c, Fasting glucose, OGTT, Lipid panel"
+                 value="{{ pred.suggested_tests or '' }}">
+        </div>
+
+        <div class="form-group">
+          <label><i class="fas fa-notes-medical"></i> Doctor Notes</label>
+          <textarea name="doctor_notes" class="form-input" rows="4"
+                    placeholder="Clinical observations, patient history, risk factors...">{{ pred.doctor_notes or '' }}</textarea>
+        </div>
+
+        <div class="form-group">
+          <label><i class="fas fa-diagnoses"></i> Final Diagnosis</label>
+          <select name="final_diagnosis" class="form-input">
+            <option value="" {% if not pred.final_diagnosis %}selected{% endif %}>— Select Diagnosis —</option>
+            <option value="Non-Diabetic" {% if pred.final_diagnosis=='Non-Diabetic' %}selected{% endif %}>Non-Diabetic</option>
+            <option value="Pre-Diabetic" {% if pred.final_diagnosis=='Pre-Diabetic' %}selected{% endif %}>Pre-Diabetic</option>
+            <option value="Type 2 Diabetic" {% if pred.final_diagnosis=='Type 2 Diabetic' %}selected{% endif %}>Type 2 Diabetic (T2DM)</option>
+            <option value="Type 1 Diabetic" {% if pred.final_diagnosis=='Type 1 Diabetic' %}selected{% endif %}>Type 1 Diabetic (T1DM)</option>
+            <option value="Gestational Diabetic" {% if pred.final_diagnosis=='Gestational Diabetic' %}selected{% endif %}>Gestational Diabetic</option>
+            <option value="Borderline — Monitor" {% if pred.final_diagnosis=='Borderline — Monitor' %}selected{% endif %}>Borderline — Monitor</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label><i class="fas fa-pills"></i> Medication Advice</label>
+          <textarea name="medication_advice" class="form-input" rows="3"
+                    placeholder="Prescribed medication, dosage, lifestyle interventions...">{{ pred.medication_advice or '' }}</textarea>
+        </div>
+
+        <div class="ai-doctor-summary">
+          <h4><i class="fas fa-robot"></i> AI + Doctor Combined Summary</h4>
+          <div class="summary-grid">
+            <div><span class="s-lbl">AI Verdict</span><span class="s-val risk-{{ pred.risk_level.split()[0]|lower }}">{{ pred.risk_level }}</span></div>
+            <div><span class="s-lbl">DRDI Score</span><span class="s-val">{{ pred.drdi_score }}</span></div>
+            {% if sugar %}<div><span class="s-lbl">Sugar</span><span class="s-val">{{ sugar.sugar_level }} mg/dL</span></div>{% endif %}
+          </div>
+          <p class="ai-note">Your final diagnosis overrides the AI risk level. The combined result will appear in the patient's PDF report.</p>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:20px;">
+          <button type="submit" class="btn-primary" style="flex:1;">
+            <i class="fas fa-paper-plane"></i> Submit Review & Notify Patient
+          </button>
+          <a href="{{ url_for('download_report', pred_id=pred.id) }}" class="btn-outline-cyan" style="white-space:nowrap;">
+            <i class="fas fa-file-pdf"></i> PDF
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+.review-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+@media(max-width:900px){ .review-grid { grid-template-columns:1fr; } }
+.review-card { background:rgba(15,21,53,0.8); border:1px solid rgba(255,255,255,0.07); border-radius:16px; padding:24px; margin-bottom:20px; backdrop-filter:blur(10px); }
+.review-card-title { color:var(--cyan); font-size:0.95rem; font-family:'Orbitron',sans-serif; display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+.info-rows { display:flex; flex-direction:column; gap:8px; }
+.info-row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.04); }
+.info-label { color:rgba(232,234,246,0.45); font-size:0.82rem; }
+.info-val { font-weight:600; font-size:0.9rem; color:var(--text); }
+.info-val.dim { color:rgba(232,234,246,0.5); font-size:0.8rem; }
+.info-val.red { color:#ff4757; }
+.info-val.green { color:#00f5a0; }
+.risk-display-compact { display:flex; align-items:center; gap:14px; padding:16px; border-radius:12px; margin-bottom:16px; }
+.risk-display-compact.risk-low    { background:rgba(0,245,160,0.1);  border:1px solid rgba(0,245,160,0.25); }
+.risk-display-compact.risk-medium { background:rgba(245,166,35,0.1); border:1px solid rgba(245,166,35,0.25); }
+.risk-display-compact.risk-high   { background:rgba(255,71,87,0.1);  border:1px solid rgba(255,71,87,0.25); }
+.risk-icon-sm { font-size:1.6rem; }
+.risk-lbl-sm { font-size:0.7rem; color:rgba(232,234,246,0.4); }
+.risk-val-sm { font-size:1.1rem; font-weight:700; }
+.drdi-big { margin-left:auto; font-family:'Orbitron',sans-serif; font-size:1.6rem; font-weight:700; text-align:center; }
+.drdi-big small { display:block; font-size:0.6rem; font-family:'Exo 2',sans-serif; opacity:0.5; }
+.conf-mini-grid { display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+.conf-mini { display:flex; align-items:center; gap:10px; }
+.cm-lbl { font-size:0.72rem; color:rgba(232,234,246,0.4); width:32px; }
+.cm-bar-bg { flex:1; background:rgba(255,255,255,0.06); border-radius:4px; height:5px; overflow:hidden; }
+.cm-bar { height:100%; border-radius:4px; transition:width 1s ease; }
+.cm-val { font-size:0.78rem; font-weight:600; width:36px; text-align:right; }
+.ridge-info { display:flex; gap:16px; font-size:0.82rem; color:rgba(232,234,246,0.5); }
+.ridge-info i { color:var(--cyan); margin-right:4px; }
+.sugar-result-box { padding:16px; border-radius:12px; text-align:center; }
+.sugar-low  { background:rgba(0,245,160,0.1);  border:1px solid rgba(0,245,160,0.3); }
+.sugar-med  { background:rgba(245,166,35,0.1); border:1px solid rgba(245,166,35,0.3); }
+.sugar-high { background:rgba(255,71,87,0.1);  border:1px solid rgba(255,71,87,0.3); }
+.sugar-big  { font-size:2rem; font-weight:700; font-family:'Orbitron',sans-serif; }
+.sugar-big small { font-size:0.8rem; opacity:0.6; }
+.sugar-sub  { font-size:0.82rem; color:rgba(232,234,246,0.5); margin:4px 0; }
+.sugar-status { font-weight:600; font-size:0.9rem; margin:6px 0; }
+.sugar-date { font-size:0.75rem; color:rgba(232,234,246,0.35); }
+.rec-compact { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.rec-list { margin:6px 0 0 16px; padding:0; font-size:0.82rem; color:rgba(232,234,246,0.65); line-height:1.8; }
+.doctor-form-card { border-color:rgba(0,212,255,0.2); }
+.form-note { font-size:0.82rem; color:rgba(232,234,246,0.4); margin-bottom:20px; }
+.form-group { margin-bottom:18px; }
+.form-group label { display:block; font-size:0.82rem; color:var(--cyan); margin-bottom:6px; display:flex; align-items:center; gap:8px; }
+.form-input { width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:10px 14px; color:var(--text); font-family:'Exo 2',sans-serif; font-size:0.9rem; resize:vertical; box-sizing:border-box; transition:border-color 0.2s; }
+.form-input:focus { outline:none; border-color:var(--cyan); }
+select.form-input option { background:#0a0f2e; }
+.ai-doctor-summary { background:rgba(0,212,255,0.05); border:1px solid rgba(0,212,255,0.15); border-radius:12px; padding:16px; margin-top:16px; }
+.ai-doctor-summary h4 { color:var(--cyan); font-size:0.85rem; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+.summary-grid { display:flex; gap:20px; flex-wrap:wrap; margin-bottom:10px; }
+.s-lbl { font-size:0.72rem; color:rgba(232,234,246,0.4); display:block; }
+.s-val { font-size:1rem; font-weight:700; }
+.ai-note { font-size:0.75rem; color:rgba(232,234,246,0.35); margin:0; }
+.risk-Low    { color:#00f5a0; }
+.risk-Medium { color:#f5a623; }
+.risk-High   { color:#ff4757; }
+</style>
+{% endblock %}
